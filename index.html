@@ -5,7 +5,9 @@
 <title>西裝貓養成</title>
 <meta name="claude:search" content="A virtual pet game in Traditional Chinese starring a silver tabby cat in a black suit, red tie and sunglasses on a sunset city waterfront. Feed the cat, pet it, dress it from a wardrobe, and play an endless-runner surfing mini game to earn fish coins. Like a Tamagotchi with a dress-up closet and a side-scrolling jump game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1c1a24);--ink:light-dark(#17161e,#f8f1ee);--soft:light-dark(#ffe9d9,#322b38);--mute:light-dark(#635b66,#c3b7c0);--red:#d2331c;--redink:light-dark(#b92a15,#ff9179);--line:light-dark(#ecd6c9,#443a4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -17,6 +19,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#app.off{visibility:hidden}
 #stage{position:relative;overflow:hidden;background:#f79c67}
 #bg{position:absolute;inset:0;width:100%;height:100%}
 #cat{position:absolute;left:50%;bottom:1%;height:min(82%,calc(100% - 118px));aspect-ratio:560/600;transform:translateX(-50%);max-width:none}
@@ -88,7 +91,7 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 [data-z]{cursor:pointer;outline-offset:-4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-#game{position:fixed;inset:0;z-index:30;background:#f79c67;user-select:none;-webkit-user-select:none;touch-action:none}
+#game{position:fixed;inset:0;z-index:30;background:linear-gradient(#f2805a,#ffcb94 68%);user-select:none;-webkit-user-select:none;touch-action:none}
 #cv{width:100%;height:100%;display:block}
 #gh{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:12px 16px;color:#17161e;font-weight:800}
 #gd{font-size:30px;line-height:1;flex:1;font-variant-numeric:tabular-nums}
@@ -254,8 +257,9 @@ const drawCat=()=>{$('cat').innerHTML=catSvg(S.wear,{attr:'role="group" aria-lab
  $('cat').firstChild.insertAdjacentHTML('beforeend',Z.map(z=>`${z[2]} fill="transparent" data-z="${z[0]}" role="button" tabindex="0" aria-label="${z[1]}"/>`).join(''));face()};
 const el=()=>$('cat').firstChild;
 const face=()=>el().classList.toggle('happy',S.mood>=70);
+$('meters').innerHTML=['飽足','心情','精力'].map(n=>`<div><span>${n}</span><b></b><i></i></div>`).join('');
 const hud=()=>{$('coins').textContent=S.coins;$('best').textContent=S.best+' m';
- $('meters').innerHTML=[['飽足',S.food],['心情',S.mood],['精力',S.energy]].map(([n,v])=>`<div class="${v<25?'low':''}"><span>${n}</span><b>${Math.round(v)}</b><i style="--v:${v}%"></i></div>`).join('');
+ [S.food,S.mood,S.energy].forEach((v,i)=>{const m=$('meters').children[i];m.classList.toggle('low',v<25);m.children[1].textContent=Math.round(v);m.children[2].style.setProperty('--v',v+'%')});
  $('snd').innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/>${S.snd?'<path d="M17 9q2 3 0 6M19.500 6.500q4 5.500 0 11"/>':'<path d="M17 10l4 4M21 10l-4 4"/>'}</svg>`;$('snd').setAttribute('aria-pressed',S.snd)};
 const price=c=>c?`${c} 小魚幣`:'免費';
 const foods=()=>$('foods').innerHTML=FOOD.map((f,i)=>`<button class="item" data-f="${i}"><svg viewBox="0 0 120 84">${f.s}</svg><b>${f.n}</b><small>${price(f.c)}</small></button>`).join('');
@@ -309,14 +313,16 @@ $('name').oninput=e=>{S.name=e.target.value;save()};
 $('name').onblur=e=>{if(!S.name.trim()){S.name=e.target.value='西裝貓';save()}};
 $('name').onkeydown=e=>{if(e.key=='Enter')e.target.blur()};
 $('snd').onclick=()=>{S.snd=!S.snd;save();hud();if(S.snd)sfx.coin()};
-$('reset').onclick=()=>{$('ask').hidden=false;$('askno').focus()};
-$('askno').onclick=()=>{$('ask').hidden=true;$('reset').focus()};
-$('askyes').onclick=()=>{S=fresh();save();$('ask').hidden=true;$('name').value=S.name;drawCat();clothes();hud();show('feed');say('初次見面，請多指教。')};
+$('reset').onclick=()=>{$('ask').hidden=false;$('app').inert=true;$('askno').focus()};
+$('askno').onclick=()=>{$('ask').hidden=true;$('app').inert=false;$('reset').focus()};
+$('askyes').onclick=()=>{S=fresh();save();$('ask').hidden=true;$('app').inert=false;$('name').value=S.name;drawCat();clothes();hud();show('feed');say('初次見面，請多指教。')};
 
 /* ---------- 衝浪 ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');
 let G=null,raf=0,W=0,H=0,sc=1,lastT=0,held=false;
 const imgs={};
+/* 遊戲開著時隱藏主畫面：停掉背後的動畫，也不讓焦點跑進去 */
+const gameOn=v=>{$('game').hidden=!v;$('app').classList.toggle('off',v)};
 const toImg=(k,s)=>{const i=new Image(),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));i.onload=()=>URL.revokeObjectURL(u);i.src=u;imgs[k]=i};
 const wrap=(vb,w,h,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}">${s}</svg>`;
 toImg('sky',wrap('0 60 1200 500',1800,750,skyline));
@@ -329,10 +335,10 @@ const ro=new ResizeObserver(size);ro.observe(cv);
 const PX=()=>W*.22+20, base=()=>H*.68;
 const sea=x=>base()+15*Math.sin((x+G.d)*.0085)+6*Math.sin((x+G.d)*.021+1);
 const begin=()=>{
- if(S.energy<15){show('feed');act('no',700);sfx.no();$('game').hidden=true;G=null;return say('精力不到 15，先吃點東西。',3500)}
+ if(S.energy<15){show('feed');act('no',700);sfx.no();gameOn(false);G=null;return say('精力不到 15，先吃點東西。',3500)}
  add('energy',-15);add('food',-6);save();hud();
  toImg('cat',catSvg(S.wear,{attr:'width="720" height="760"',vb:'-120 -40 640 676',bd:0,rot:52,flat:1}).replace(/<\/svg>$/,`<g transform="translate(200 556)rotate(90)scale(.62 1.32)">${board(S.wear.board)}</g></svg>`));
- $('game').hidden=false;$('gs').hidden=true;
+ gameOn(true);$('gs').hidden=true;
  G={d:0,sp:300,y:0,vy:0,air:false,jumps:0,rot:0,spin:0,lives:3,inv:0,fish:0,tricks:0,obs:[],coins:[],parts:[],next:900,run:true,over:false,t:0,txt:null};
  size();G.y=sea(PX());lives();$('gd').textContent='0 m';$('gf').textContent='0';sfx.coin();document.activeElement?.blur();loop()};
 const loop=()=>{cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(tick)};
@@ -355,11 +361,14 @@ const step=dt=>{G.t+=dt;G.sp=Math.min(640,300+G.d*.012);G.d+=G.sp*dt;G.inv=Math.
  for(const c of G.coins){const x=c.x-G.d,y=sea(x)-c.up;if(!c.got&&Math.abs(x-px)<52&&y<py+14&&y>py-148){c.got=1;G.fish++;beep(880,1300,.08,'sine',.08);$('gf').textContent=G.fish}}
  for(const p of G.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=700*dt;p.l-=dt}
  G.obs=G.obs.filter(o=>o.x>G.d-120);G.coins=G.coins.filter(c=>!c.got&&c.x>G.d-60);G.parts=G.parts.filter(p=>p.l>0);if(G.txt&&(G.txt.l-=dt)<0)G.txt=null;
- $('gd').textContent=(G.d/20|0)+' m'};
+ const m=G.d/20|0;if(m!=G.m){G.m=m;$('gd').textContent=m+' m'}};
 const wave=(off,amp,k,sp,c)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+20;x+=20)cx.lineTo(x,base()+off+amp*Math.sin(x*k+G.d*sp));cx.lineTo(W,H);cx.fill()};
 const pic=(k,x,y,w,h)=>{const i=imgs[k];if(i&&i.complete&&i.naturalWidth)cx.drawImage(i,x,y,w,h)};
-const draw=()=>{cx.setTransform(sc,0,0,sc,0,0);const b=base();
- let g=cx.createLinearGradient(0,0,0,b);g.addColorStop(0,'#f2805a');g.addColorStop(1,'#ffcb94');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+/* 全螢幕漸層每幀重畫很慢：天空漸層放在 #game 的 CSS 背景（68% 對應 base()），海面漸層只畫浪峰，以下用純色條 */
+const deep=b=>{const y0=Math.round((b+32)*sc),y1=cv.height,n=64;cx.setTransform(1,0,0,1,0,0);
+ for(let i=0,y=y0;i<n;i++){const e=Math.round(y0+(y1-y0)*(i+1)/n),t=((y+e)/2/sc-b)/(H-b);cx.fillStyle=`rgb(${63-34*t|0},${127-64*t|0},${151-57*t|0})`;cx.fillRect(0,y,cv.width,e-y);y=e}
+ cx.setTransform(sc,0,0,sc,0,0);return y0/sc};
+const draw=()=>{cx.setTransform(sc,0,0,sc,0,0);const b=base();cx.clearRect(0,0,W,H);
  cx.fillStyle='#ffe3b8';cx.beginPath();cx.arc(W*.7,b-150,95,0,7);cx.fill();
  const sw=960,sh=400,ox=(G.d*.06)%(sw*2);for(let i=0,x=-ox;x<W;x+=sw,i++){cx.save();if(i%2){cx.translate(x+sw,0);cx.scale(-1,1);pic('sky',0,b-sh+8,sw+1,sh)}else pic('sky',x,b-sh+8,sw+1,sh);cx.restore()}
  wave(-22,9,.012,.004,'#d98873');wave(-6,12,.010,.006,'#8c7c90');
@@ -367,7 +376,7 @@ const draw=()=>{cx.setTransform(sc,0,0,sc,0,0);const b=base();
  for(const o of G.obs){const x=o.x-G.d,y=sea(x)-o.up;cx.globalAlpha=o.hit?.4:1;const w=o.k=='gull'?98:o.k=='buoy'?64:76,h=o.k=='gull'?62:o.k=='buoy'?88:68;pic(o.k,x-w/2,y-h+(o.up?0:10),w,h);cx.globalAlpha=1}
  const px=PX(),sl=G.air?clamp(G.vy/2600,-.28,.22):Math.atan((sea(px+20)-sea(px-20))/40);
  cx.save();cx.translate(px,G.y-64);cx.rotate(sl-(G.spin||0)*Math.PI*2);if(G.inv&&(G.t*12|0)%2)cx.globalAlpha=.35;pic('cat',-88,-107,176,186);cx.restore();
- g=cx.createLinearGradient(0,b,0,H);g.addColorStop(0,'#3f7f97');g.addColorStop(1,'#1d3f5e');cx.fillStyle=g;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+16;x+=16)cx.lineTo(x,sea(x)+6);cx.lineTo(W,H);cx.fill();
+ const yd=deep(b),g=cx.createLinearGradient(0,b,0,H);g.addColorStop(0,'#3f7f97');g.addColorStop(1,'#1d3f5e');cx.fillStyle=g;cx.beginPath();cx.moveTo(0,yd);for(let x=0;x<=W+16;x+=16)cx.lineTo(x,sea(x)+6);cx.lineTo(W+16,yd);cx.fill();
  cx.strokeStyle='#fff';cx.lineWidth=6;cx.beginPath();for(let x=0;x<=W+16;x+=16)cx.lineTo(x,sea(x)+7);cx.stroke();
  cx.strokeStyle='#ffffff40';cx.lineWidth=4;cx.lineCap='round';for(let i=0;i<14;i++){const x=((i*173-G.d*(.8+i%3*.15))%(W+200)+W+200)%(W+200)-100,y=b+50+(i*37)%Math.max(60,H-b-60);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+40+i%4*14,y);cx.stroke()}
  cx.fillStyle='#fff';for(const p of G.parts){cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}
@@ -379,7 +388,7 @@ const end=()=>{G.run=false;const r=settle();sheet(r.rec?'新紀錄！':'上岸�
 const pause=()=>{if(!G||!G.run)return;G.run=false;held=false;sheet('暫停中','浪會等你。現在回碼頭，已賺到的小魚幣也會帶走。',[],'繼續衝')};
 $('start').onclick=begin;$('pause').onclick=pause;
 $('again').onclick=()=>{if(G&&!G.over){G.run=true;$('gs').hidden=true;document.activeElement?.blur();loop()}else begin()};
-$('quit').onclick=()=>{let got=0;if(G&&!G.over)got=settle().got;G=null;$('game').hidden=true;hud();$('start').focus();act('cheer',900);say(got?`帶回 ${got} 枚小魚幣。`:'毛要吹乾。')};
+$('quit').onclick=()=>{let got=0;if(G&&!G.over)got=settle().got;G=null;gameOn(false);hud();$('start').focus();act('cheer',900);say(got?`帶回 ${got} 枚小魚幣。`:'毛要吹乾。')};
 cv.onpointerdown=e=>{e.preventDefault();jump()};
 addEventListener('pointerup',()=>held=false);addEventListener('pointercancel',()=>held=false);
 addEventListener('keydown',e=>{if(!$('ask').hidden&&e.key=='Escape')return $('askno').click();if($('game').hidden||!G)return;
